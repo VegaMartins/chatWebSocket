@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat WebSocket - Grupo 2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white w-full max-w-md rounded-xl shadow-lg border border-slate-200 flex flex-col h-[600px] overflow-hidden">
+        
+        <div class="bg-blue-600 text-white p-4 text-center font-semibold text-lg shadow-sm">
+            Chat em Tempo Real 💬
+        </div>
+
+        <div class="flex-1 p-4 overflow-y-auto bg-slate-50">
+            <ul id="mensagens" class="space-y-3">
+                </ul>
+        </div>
+        
+        <div class="p-4 bg-white border-t border-slate-200">
+            <form id="form" class="flex gap-2">
+                <input 
+                    id="input" 
+                    autocomplete="off" 
+                    placeholder="Digite sua mensagem..." 
+                    required 
+                    class="flex-1 border border-slate-300 rounded-full px-4 py-2 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                />
+                <button class="bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-full px-6 py-2 transition-colors shadow-sm">
+                    Enviar
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const form = document.getElementById('form');
+        const input = document.getElementById('input');
+        const mensagens = document.getElementById('mensagens');
+
+        // 1. Pede o nome do usuário assim que a página carrega
+        let nomeUsuario = prompt("Digite seu nome para entrar no chat:");
+        
+        // Se a pessoa cancelar ou deixar em branco, damos um nome padrão
+        if (!nomeUsuario || nomeUsuario.trim() === '') {
+            nomeUsuario = "Anônimo";
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (input.value) {
+                // 2. Em vez de enviar só o texto, enviamos um objeto com quem falou e o que falou
+                socket.emit('mensagem do chat', {
+                    nome: nomeUsuario,
+                    texto: input.value
+                });
+                input.value = ''; // Limpa a caixa de digitação
+            }
+        });
+
+        socket.on('mensagem do chat', (dados) => {
+            const item = document.createElement('li');
+            
+            // 3. Estilo da bolha de mensagem
+            item.className = "bg-blue-100 text-blue-900 px-4 py-2 rounded-2xl rounded-bl-none w-fit max-w-[80%] shadow-sm mb-2";
+            
+            // 4. Formata o HTML para deixar o nome em negrito antes da mensagem
+            item.innerHTML = `<span class="font-bold text-blue-700">${dados.nome}:</span> ${dados.texto}`;
+            
+            mensagens.appendChild(item);
+            mensagens.parentElement.scrollTop = mensagens.parentElement.scrollHeight;
+        });
+    </script>
+</body>
+</html>
