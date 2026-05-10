@@ -1,79 +1,292 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chat WebSocket - Grupo 2</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Chat WebSocket</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-100 h-screen flex items-center justify-center p-4">
 
-    <div class="bg-white w-full max-w-md rounded-xl shadow-lg border border-slate-200 flex flex-col h-[600px] overflow-hidden">
-        
-        <div class="bg-blue-600 text-white p-4 text-center font-semibold text-lg shadow-sm">
-            Chat em Tempo Real 💬
-        </div>
+<body class="bg-slate-100 h-screen overflow-hidden">
 
-        <div class="flex-1 p-4 overflow-y-auto bg-slate-50">
-            <ul id="mensagens" class="space-y-3">
-                </ul>
-        </div>
-        
-        <div class="p-4 bg-white border-t border-slate-200">
-            <form id="form" class="flex gap-2">
-                <input 
-                    id="input" 
-                    autocomplete="off" 
-                    placeholder="Digite sua mensagem..." 
-                    required 
-                    class="flex-1 border border-slate-300 rounded-full px-4 py-2 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
-                />
-                <button class="bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-full px-6 py-2 transition-colors shadow-sm">
-                    Enviar
-                </button>
-            </form>
-        </div>
+  <!-- TELA LOGIN -->
+  <section
+    id="loginScreen"
+    class="h-full flex items-center justify-center p-6"
+  >
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-xl p-8">
+
+      <h1 class="text-3xl font-bold text-slate-800 mb-2">
+        Bem-vindo!
+      </h1>
+
+      <p class="text-slate-500 mb-8">
+        Insira seu nome para participar do chat.
+      </p>
+
+      <form id="loginForm" class="space-y-4">
+
+        <input
+          id="nomeInput"
+          type="text"
+          placeholder="Digite seu nome"
+          class="w-full border border-slate-300 rounded-2xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          required
+        />
+
+        <button
+          type="submit"
+          class="w-full bg-blue-600 hover:bg-blue-700 transition text-white py-3 rounded-2xl font-semibold"
+        >
+          Entrar no chat
+        </button>
+
+      </form>
     </div>
+  </section>
 
-    <script src="/socket.io/socket.io.js"></script>
-    <script>
-        const socket = io();
-        const form = document.getElementById('form');
-        const input = document.getElementById('input');
-        const mensagens = document.getElementById('mensagens');
+  <!-- CHAT -->
+  <section
+    id="chatScreen"
+    class="hidden h-full flex flex-col"
+  >
 
-        // 1. Pede o nome do usuário assim que a página carrega
-        let nomeUsuario = prompt("Digite seu nome para entrar no chat:");
-        
-        // Se a pessoa cancelar ou deixar em branco, damos um nome padrão
-        if (!nomeUsuario || nomeUsuario.trim() === '') {
-            nomeUsuario = "Anônimo";
+    <!-- HEADER -->
+    <header class="bg-blue-600 text-white px-6 py-4 shadow-md">
+
+      <div class="max-w-5xl mx-auto flex items-center justify-between">
+        <h1 class="font-semibold text-xl">
+          Chat em Tempo Real 
+        </h1>
+
+        <span
+          id="usuarioInfo"
+          class="text-sm text-blue-100"
+        ></span>
+      </div>
+
+    </header>
+
+    <!-- MENSAGENS -->
+    <main
+      id="mensagensContainer"
+      class="flex-1 overflow-y-auto px-4 py-6"
+    >
+
+      <div
+        id="mensagens"
+        class="max-w-5xl mx-auto flex flex-col gap-4"
+      ></div>
+
+    </main>
+
+    <!-- INPUT -->
+    <footer class="bg-white border-t border-slate-200 p-4">
+
+      <form
+        id="form"
+        class="max-w-5xl mx-auto flex gap-3"
+      >
+
+        <input
+          id="input"
+          autocomplete="off"
+          placeholder="Digite sua mensagem..."
+          class="flex-1 border border-slate-300 rounded-full px-5 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          required
+        />
+
+        <button
+          class="bg-blue-600 hover:bg-blue-700 text-white px-6 rounded-full font-medium transition"
+        >
+          Enviar
+        </button>
+
+      </form>
+
+    </footer>
+
+  </section>
+
+  <script src="/socket.io/socket.io.js"></script>
+
+  <script>
+
+    const socket = io();
+
+    // ELEMENTOS
+    const loginScreen = document.getElementById('loginScreen');
+    const chatScreen = document.getElementById('chatScreen');
+
+    const loginForm = document.getElementById('loginForm');
+    const nomeInput = document.getElementById('nomeInput');
+
+    const usuarioInfo = document.getElementById('usuarioInfo');
+
+    const form = document.getElementById('form');
+    const input = document.getElementById('input');
+
+    const mensagens = document.getElementById('mensagens');
+    const mensagensContainer = document.getElementById('mensagensContainer');
+
+    // USUÁRIO
+    let nomeUsuario = '';
+
+    // LOGIN
+    loginForm.addEventListener('submit', (e) => {
+
+      e.preventDefault();
+
+      nomeUsuario = nomeInput.value.trim();
+
+      if (!nomeUsuario) return;
+
+      usuarioInfo.textContent = `Você está como ${nomeUsuario}`;
+
+      loginScreen.classList.add('hidden');
+      chatScreen.classList.remove('hidden');
+
+      input.focus();
+
+    });
+
+    // ENVIAR MENSAGEM
+    form.addEventListener('submit', (e) => {
+
+      e.preventDefault();
+
+      if (!input.value.trim()) return;
+
+      socket.emit('mensagem do chat', {
+        nome: nomeUsuario,
+        texto: input.value
+      });
+
+      input.value = '';
+
+    });
+
+    // RECEBER MENSAGEM
+    socket.on('mensagem do chat', (dados) => {
+
+    const minhaMensagem = dados.nome === nomeUsuario;
+
+    // HORÁRIO
+    const hora = new Date().toLocaleTimeString('pt-BR', {
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+
+    // WRAPPER GERAL
+    const wrapper = document.createElement('div');
+
+    wrapper.className = `
+        flex
+        items-end
+        gap-3
+        ${minhaMensagem ? 'justify-end' : 'justify-start'}
+    `;
+
+    // AVATAR
+    const avatar = document.createElement('div');
+
+    avatar.className = `
+        w-10
+        h-10
+        rounded-full
+        flex
+        items-center
+        justify-center
+        font-bold
+        text-sm
+        shrink-0
+        shadow-sm
+        ${minhaMensagem
+        ? 'bg-blue-200 text-blue-800 order-2'
+        : 'bg-slate-200 text-slate-700'
         }
+    `;
 
-        form.addEventListener('submit', (e) => {
-            e.preventDefault();
-            if (input.value) {
-                // 2. Em vez de enviar só o texto, enviamos um objeto com quem falou e o que falou
-                socket.emit('mensagem do chat', {
-                    nome: nomeUsuario,
-                    texto: input.value
-                });
-                input.value = ''; // Limpa a caixa de digitação
-            }
-        });
+    avatar.textContent = dados.nome.charAt(0).toUpperCase();
 
-        socket.on('mensagem do chat', (dados) => {
-            const item = document.createElement('li');
-            
-            // 3. Estilo da bolha de mensagem
-            item.className = "bg-blue-100 text-blue-900 px-4 py-2 rounded-2xl rounded-bl-none w-fit max-w-[80%] shadow-sm mb-2";
-            
-            // 4. Formata o HTML para deixar o nome em negrito antes da mensagem
-            item.innerHTML = `<span class="font-bold text-blue-700">${dados.nome}:</span> ${dados.texto}`;
-            
-            mensagens.appendChild(item);
-            mensagens.parentElement.scrollTop = mensagens.parentElement.scrollHeight;
-        });
-    </script>
+    // BLOCO TEXTO
+    const content = document.createElement('div');
+
+    content.className = `
+        flex
+        flex-col
+        ${minhaMensagem ? 'items-end' : 'items-start'}
+    `;
+
+    // NOME
+    const nome = document.createElement('div');
+
+    nome.className = `
+        text-sm
+        font-bold
+        mb-1
+        px-1
+        ${minhaMensagem
+        ? 'text-blue-700'
+        : 'text-slate-700'
+        }
+    `;
+
+    nome.textContent = dados.nome;
+
+    // BOLHA
+    const mensagem = document.createElement('div');
+
+    mensagem.className = `
+        max-w-[280px]
+        sm:max-w-md
+        px-4
+        py-3
+        rounded-2xl
+        shadow-sm
+        break-words
+        leading-relaxed
+        ${minhaMensagem
+        ? 'bg-blue-600 text-white rounded-br-md'
+        : 'bg-white text-slate-800 border border-slate-200 rounded-bl-md'
+        }
+    `;
+
+    mensagem.textContent = dados.texto;
+
+    // HORA
+    const horario = document.createElement('div');
+
+    horario.className = `
+        text-[11px]
+        mt-1
+        px-1
+        ${minhaMensagem
+        ? 'text-slate-400'
+        : 'text-slate-500'
+        }
+    `;
+
+    horario.textContent = hora;
+
+    // MONTAGEM
+    content.appendChild(nome);
+    content.appendChild(mensagem);
+    content.appendChild(horario);
+
+    wrapper.appendChild(avatar);
+    wrapper.appendChild(content);
+
+    mensagens.appendChild(wrapper);
+
+    // AUTO SCROLL
+    mensagensContainer.scrollTop =
+        mensagensContainer.scrollHeight;
+
+    });
+
+  </script>
+
 </body>
 </html>
