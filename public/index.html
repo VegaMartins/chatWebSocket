@@ -147,6 +147,8 @@
       loginScreen.classList.add('hidden');
       chatScreen.classList.remove('hidden');
 
+      socket.emit('usuario entrou', nomeUsuario);
+
       input.focus();
 
     });
@@ -282,6 +284,27 @@
 
     // AUTO SCROLL
     mensagensContainer.scrollTop =
+        mensagensContainer.scrollHeight;
+
+    });
+
+    socket.on('usuario entrou', (mensagemSistema) => {
+
+      const aviso = document.createElement('div');
+
+      aviso.className = `
+        text-center
+        text-sm
+        text-slate-500
+        my-2
+        italic
+      `;
+
+      aviso.textContent = mensagemSistema;
+
+      mensagens.appendChild(aviso);
+
+      mensagensContainer.scrollTop =
         mensagensContainer.scrollHeight;
 
     });

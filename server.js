@@ -11,12 +11,18 @@ app.use(express.static('public'));
 
 // Quando um cliente se conecta via WebSocket
 io.on('connection', (socket) => {
-    console.log('Um usuário conectou:', socket.id);
+    //console.log('Um usuário conectou:', socket.id);
 
     // Agora o servidor recebe um objeto 'dados' (que contém nome e texto)
     socket.on('mensagem do chat', (dados) => {
         // Reenvia o objeto para TODOS os clientes conectados
         io.emit('mensagem do chat', dados);
+    });
+
+    socket.on('usuario entrou', (nome) => {
+
+        io.emit('usuario entrou', `${nome} entrou no chat`);
+
     });
 
     socket.on('disconnect', () => {
